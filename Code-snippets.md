@@ -34,3 +34,30 @@ var a = 300'i24
 assert sizeof(a) == 3
 echo a + 3'i24
 ```
+
+# Force alignment to a size
+```nim
+import std/macros
+
+macro offsetOfDot(t: typed): untyped = newLit t[^1].getOffset
+
+proc isAligned(t: typedesc[object]): bool =
+  for x in t().fields:
+    when x.offsetOfDot() mod 64 != 0:
+      return false
+  true
+type Aligned64 = concept type A
+  A is object
+  isAligned(A)
+
+
+proc doThing(a: Aligned64) = 
+  echo a
+
+
+type MyType = object
+  a: int
+  b{.align: 64.}: int
+
+doThing(MyType())
+```
