@@ -287,3 +287,29 @@ var a = @[@[@[10i64, 20, 30], @[1i64, 2, 2]], @[@[1000i64, 3000, 4, 5]]]
 echo a.flatten()
 ```
 
+```nim
+proc seqDepth[T: seq](n: T, val: var int) =
+  when n[0] is seq:
+    inc val
+    seqDepth(default(typeof(n[0])), val)
+    
+
+proc seqDepth[T: seq](n: typedesc[T]): int =
+  inc result
+  when (default(T))[0] is seq:
+    seqDepth(default(T), result)  
+
+type
+  NSeq[Size: static int, T] {.explain.} = concept n, type N
+    seqDepth(N) == Size
+  
+
+proc get[n: static int; T](sequence: NSeq[n, T], indices: array[n, int]): auto = # Cannot use T must use auto, probably compiler bug
+  discard
+  
+
+
+@[10].get([1])
+@[@[10]].get([1, 1])
+@[@[@[10]]].get([1, 1, 1])
+```
