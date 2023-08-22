@@ -105,3 +105,35 @@ todo "Do not forget the whole logic"
       
 echo emitTodos()
 ```
+
+# Inheritance overridden procedures
+```nim
+type
+  Base = object of RootObj
+  ChildA = object of Base
+    x, y: int
+  ChildB = object of ChildA
+    s: string
+  ChildC = object of Base
+    z: float
+  
+
+proc doThing[T: Base](val: T) = echo val
+
+Base().doThing()
+ChildA().doThing()
+ChildB().doThing()
+ChildC().doThing()
+
+
+proc doThing(c: ChildA) = echo c.x * c.y
+proc doThing(c: ChildB) = echo c.s
+proc doThing(c: ChildC) =
+  doThing(Base(c)) # call the original procedure
+  echo c.z
+
+Base().doThing()
+ChildA().doThing()
+ChildB().doThing()
+ChildC().doThing()
+```
