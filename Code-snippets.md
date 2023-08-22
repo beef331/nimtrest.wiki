@@ -61,3 +61,47 @@ type MyType = object
 
 doThing(MyType())
 ```
+
+# Todo
+```nim
+import std/[tables, strutils]
+
+var todos{.compileTime.}: Table[string, seq[string]]
+
+template todo*(msg: static string) =
+  static:
+    const info = instantiationInfo()
+    discard todos.hasKeyOrPut("unlabelled", newSeq[string]())
+    todos["unlabelled"].add "$#($#,$#): $#" % [info.fileName, $info.line, $info.column, msg]
+  {.warning: "Todo: " & msg.}
+  
+template todo*(label, msg: static string) =
+  static:
+    const info = instantiationInfo()
+    discard todos.hasKeyOrPut(label, newSeq[string]())
+    todos[label].add "$#($#,$#): $#" % [info.fileName, $info.line, $info.column, msg]
+  {.warning: "Todo: " & msg.}
+  
+  
+proc emitTodos(): string {.compileTime.} =
+  for entry, msgs in todos:
+    result.add entry
+    result.add "\n"
+    for msg in msgs:
+      result.add "  "
+      result.add msg
+      result.add "\n"
+
+      
+
+proc test() = todo("unimplemented"): "implement this"
+proc test2() = todo("Meeeeh"): "implement this"
+proc test3() = todo("Meeeeh"): "Yea really"
+
+todo "Do not forget the whole logic"
+
+      
+
+      
+echo emitTodos()
+```
