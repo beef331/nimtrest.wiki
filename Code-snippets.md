@@ -137,3 +137,62 @@ ChildA().doThing()
 ChildB().doThing()
 ChildC().doThing()
 ```
+
+# Using generic interfaces
+```nim
+# Super boiled down example.
+type
+  UserPluginBase = ref object of RootObj
+    # Base fields used by the implementation
+    apiPlugin: ApiPlugin
+    someField: int 
+
+  ApiPlugin = ref object # ptr object for you
+    userData: pointer
+    process: proc(apiPlugin: ApiPlugin) {.cdecl.} 
+
+  ApiEntry = object
+    createPlugin: proc(): ApiPlugin {.cdecl.}
+
+# Api destroy function
+proc destroy[T](plugin: ApiPlugin) {.cdecl.} =
+  mixin destroy
+  let userPlugin = cast[T](plugin.userData)
+  userPlugin.destroy() # User defined destroy function
+  GcUnref(userPlugin)
+
+# Api process function
+proc process[T](plugin: ApiPlugin) {.cdecl.} =
+  mixin process
+  let userPlugin = cast[T](plugin.userData)
+  userPlugin.process() # User defined process function
+
+proc createPlugin[T](): ApiPlugin{.cdecl.} =
+  mixin setupPlugin
+  var userPlugin = T()
+  GcRef(userPlugin)
+  setUpPlugin(userPlugin)
+  userPlugin.apiPlugin = ApiPlugin(
+    userData: cast[pointer](userPlugin),
+    process: process[T],
+  )
+  userPlugin.apiPlugin
+
+proc init(_: typedesc[ApiEntry], T: typedesc): ApiEntry =
+  ApiEntry(createPlugin: createPlugin[T])
+
+type 
+  UserPlugin = ref object of UserPluginBase
+    # Any other fields the user wants
+    someUserField: int
+
+proc setupPlugin(up: UserPlugin) =
+  up.someUserField = 300
+
+proc process(up: UserPlugin) = echo up.someUserField
+
+var entry = ApiEntry.init(UserPlugin)
+let plug = entry.createPlugin()
+plug.process(plug)
+```
+
