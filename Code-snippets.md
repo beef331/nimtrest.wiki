@@ -196,3 +196,37 @@ let plug = entry.createPlugin()
 plug.process(plug)
 ```
 
+# Unify field access on object variant
+
+```nim
+type MyType = object
+  case kind: bool
+  of true:
+    aVal: int
+    modifier: int
+  of false:
+    bVal: int
+    name: string
+    
+
+proc `a`(myType: MyType): int =
+  case myType.kind
+  of true:
+    myType.aVal
+  of false:
+    myType.bVal
+
+proc `a`(myType: var MyType): var int =
+  case myType.kind
+  of true:
+    result = myType.aVal
+  of false:
+    result = myType.bVal
+
+proc `a=`(myType: var MyType, val: int) =
+  case myType.kind
+  of true:
+    myType.aVal = val
+  of false:
+    myType.bVal = val
+```
