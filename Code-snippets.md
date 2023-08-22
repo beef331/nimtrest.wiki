@@ -254,3 +254,36 @@ proc `a=`(myType: var MyType, val: int) =
   of false:
     myType.bVal = val
 ```
+
+# Procedure based introspection
+```nim
+import std/typetraits
+
+proc lastType[T](a: openarray[T]): auto =
+  when T is (seq or array):
+    default(T).lastType()
+  else:
+    default(T)
+
+type
+  BoxAtom = string or int64 or float
+  BoxConcept = concept bc
+    lastType(bc) is BoxAtom
+  Boxable = BoxAtom or BoxConcept
+
+proc flatten[T](box: Boxable, result: var seq[T]) =
+  for entry in box.items:
+    when typeof(box[0]) is BoxAtom:
+      result.add entry
+    else:
+      entry.flatten(result)
+    
+  
+proc flatten(box: Boxable): auto =
+  result = newSeq[typeof(box.lastType)]()
+  box.flatten(result)
+
+var a = @[@[@[10i64, 20, 30], @[1i64, 2, 2]], @[@[1000i64, 3000, 4, 5]]]
+echo a.flatten()
+```
+
