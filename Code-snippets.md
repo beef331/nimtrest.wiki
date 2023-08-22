@@ -139,6 +139,30 @@ ChildC().doThing()
 ```
 
 # Using generic interfaces
+
+```nim
+type Inputable = concept type I
+  getInputDefault(I) is I
+
+proc promptInput[T: Inputable](msg: string, default: T): T =
+  # Check for input and if none return default
+  echo default
+
+proc promptInput[T: Inputable](msg: string): T =
+  mixin getInputDefault
+  promptInput(msg, getInputDefault(T))
+
+
+proc getInputDefault(typ: typedesc[int or float]): typ = default(typ)
+proc getInputDefault(typ: typedesc[string]): typ = "hello"
+
+
+discard promptInput[string]("hello")
+```
+
+
+
+
 ```nim
 # Super boiled down example.
 type
