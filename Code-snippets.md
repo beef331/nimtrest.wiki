@@ -327,8 +327,8 @@ macro getOwner(o: typed): untyped =
     nnkPar.newTree(newLit $prc, newLit"")
 
 template moduleProcName(): untyped =
-   type A = distinct void
-   getOwner(A)
+  type A = distinct void
+  getOwner(A)
 
 
 proc doThing() =
