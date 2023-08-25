@@ -313,3 +313,27 @@ proc get[n: static int; T](sequence: NSeq[n, T], indices: array[n, int]): auto =
 @[@[10]].get([1, 1])
 @[@[@[10]]].get([1, 1, 1])
 ```
+
+
+# Get proc name
+```nim
+import std/macros
+
+macro getOwner(o: typed): untyped =
+  let prc = o.owner
+  if prc.owner != nil:
+    nnkPar.newTree(newLit $prc.owner, newLit $prc)
+  else:
+    nnkPar.newTree(newLit prc, newLit"")
+
+template moduleProcName(): untyped =
+   proc meh() = discard
+   getOwner(meh)
+
+
+proc doThing() =
+  echo moduleProcName
+
+doThing()
+echo moduleProcName
+``
