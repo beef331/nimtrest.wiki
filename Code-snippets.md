@@ -321,10 +321,10 @@ import std/macros
 
 macro getOwner(o: typed): untyped =
   let prc = o.owner
-  if prc.owner != nil:
+  if not prc.owner.eqIdent "unknown":
     nnkPar.newTree(newLit $prc.owner, newLit $prc)
   else:
-    nnkPar.newTree(newLit prc, newLit"")
+    nnkPar.newTree(newLit $prc, newLit"")
 
 template moduleProcName(): untyped =
    proc meh() = discard
