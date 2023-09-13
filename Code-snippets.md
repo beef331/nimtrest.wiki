@@ -337,3 +337,20 @@ proc doThing() =
 doThing()
 echo moduleProcName
 ```
+
+# Iterator a group of iterables together
+
+```nim
+import std/macros
+
+macro joinIters(body: ForLoopStmt) =
+  result = newStmtList()
+  for x in body[^2][1..^1]:
+    result.add nnkForStmt.newTree(body[0..^3] & @[x] & body[^1])
+  result = newBlockStmt(ident"joinLoop", result)
+
+iterator myIter: int = yield 132
+
+for x in joinIters([10, 20, 30],  0..4, myIter()):
+  echo x
+```
