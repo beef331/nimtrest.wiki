@@ -338,7 +338,7 @@ doThing()
 echo moduleProcName
 ```
 
-# Iterator a group of iterables together
+# Iterate a group of iterables together
 
 ```nim
 import std/macros
@@ -353,4 +353,13 @@ iterator myIter: int = yield 132
 
 for x in joinIters([10, 20, 30],  0..4, myIter()):
   echo x
+```
+
+# Enum Indexed Array
+```nim
+type MyEnum = enum A, B, C
+var a: array[MyEnum, int]
+a[A] = 300
+a[B] = 400
+a[C] = 500
 ```
