@@ -363,3 +363,19 @@ a[A] = 300
 a[B] = 400
 a[C] = 500
 ```
+
+# Check if a module has a proc
+```nim
+template hasProc(module, name: untyped, typ: typedesc[proc]): untyped =
+  when declared(module.name):
+    when compiles(typ(module.name)): # Vm does not have short circuiting
+      true
+    else:
+      false
+  else:
+    false
+
+import std/strutils
+
+static: assert hasProc(strutils, contains, proc(a, b: string): bool)
+```
