@@ -366,16 +366,11 @@ a[C] = 500
 
 # Check if a module has a proc
 ```nim
-template hasProc(module, name: untyped, typ: typedesc[proc]): untyped =
-  when declared(module.name):
-    when compiles(typ(module.name)): # Vm does not have short circuiting
-      true
-    else:
-      false
-  else:
-    false
+template hasProc(module, name: untyped, typ: typedesc[proc]): untyped = compiles(typ(module.name))
 
 import std/strutils
 
-static: assert hasProc(strutils, contains, proc(a, b: string): bool)
+static:
+  assert hasProc(strutils, contains, proc(a, b: string): bool)
+  assert not hasProc(strutils, contains, proc(a, b: int))
 ```
