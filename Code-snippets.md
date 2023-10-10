@@ -374,3 +374,19 @@ static:
   assert hasProc(strutils, contains, proc(a, b: string): bool)
   assert not hasProc(strutils, contains, proc(a, b: int))
 ```
+
+# Delayed imports
+
+```nim
+# module b
+import a
+proc doThing*(myType: MyType) = echo myType.x * myType.y
+
+# module a
+type MyType* = object
+  x*, y*: int
+import b
+
+doThing(MyType(x: 300, y: 200))
+
+```
