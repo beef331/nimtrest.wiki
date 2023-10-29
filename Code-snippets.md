@@ -390,3 +390,31 @@ import b
 doThing(MyType(x: 300, y: 200))
 
 ```
+
+# Extracting comments
+
+```nim
+import std/macros
+proc hello() =
+  ## prints a hello world
+
+proc doThing[T]() =
+  ## Does other stuff
+  ## Maybe even flies
+  
+macro getHelp(t: proc): untyped =
+  var comments: string
+  let impl = t.getImpl
+  if impl[^1].kind == nnkCommentStmt:
+    comments = impl[^1].strVal
+  else:
+    for x in t.getImpl[^1]:
+      if x.kind == nnkCommentStmt:
+        comments.add x.strVal & "\n"
+      else:
+        break
+  newCall("echo", newLit(comments))
+
+getHelp(hello)
+getHelp(doThing[int])
+```
