@@ -418,3 +418,55 @@ macro getHelp(t: proc): untyped =
 getHelp(hello)
 getHelp(doThing[int])
 ```
+
+
+# Unpack objects with optional fields
+```nim
+import std/macros
+
+macro makeTypedesc(s: static seq[string]): untyped =
+  result = nnkTupleConstr.newTree()
+  for x in s:
+    result.add parseExpr(x)
+
+proc getUnpackTypedescs(val: typedesc[object], fieldsToUnpack: static openarray[string]): seq[string] {.compileTime.} =
+  for name, field in val().fieldPairs:
+    if name in fieldsToUnpack:
+      result.add $typeof(field)
+
+proc getUnpackTypedescs(val: typedesc[object]): seq[string] {.compileTime.} =
+  for name, field in val().fieldPairs:
+    result.add $typeof(field)
+
+var added {.compileTime.}: int
+proc unpack(val: object, fieldsToUnpack: static openarray[string] = @[]): auto =
+  result =
+    when fieldsToUnpack.len > 0:
+      default makeTypeDesc getUnpackTypedescs(typeof(val), fieldsToUnpack)
+    else:
+      default makeTypeDesc static(getUnpackTypeDescs(typeof(val)))
+  
+  for name, field in val.fieldPairs:
+    when fieldsToUnpack.len == 0:
+      result[added] = field
+      static: inc added
+    elif name in fieldsToUnpack:
+      result[added] = field
+      static: inc added
+  static: added = 0
+      
+  
+
+import std/tables
+type Note = object
+  title, msg: string
+  b: seq[string]
+  c: Table[float, seq[(int, float)]]
+  
+
+
+var a = Note(title: "Hello", msg: "World")
+echo a.unpack()
+echo a.unpack(["msg"])
+echo a.unpack(["msg", "b", "c"])
+```
