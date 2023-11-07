@@ -470,3 +470,34 @@ echo a.unpack()
 echo a.unpack(["msg"])
 echo a.unpack(["msg", "b", "c"])
 ```
+
+# Detect variants without macros
+```nim
+{.warningAsError[CaseTransition]: on.}
+proc selfAssign[T](v: var T) = v = v
+
+proc isVariant(Obj: typedesc[object]): bool =
+  var obj = default Obj
+  for name, field in obj.fieldpairs:
+    when not compiles(selfAssign field):
+      return true
+    
+type Variant = concept type V
+  isVariant(V)
+
+type
+  MyType = object
+    case x: bool
+    of true:
+      a: int
+    else:
+      b: float
+      
+  MyType2 = object
+    x, y, z: int
+
+assert MyType is Variant
+assert MyType2 isnot Variant
+import std/json
+assert JsonNodeObj is Variant
+```
