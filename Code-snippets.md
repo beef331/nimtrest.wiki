@@ -501,3 +501,52 @@ assert MyType2 isnot Variant
 import std/json
 assert JsonNodeObj is Variant
 ```
+# Basic result type
+
+```nim
+import std/macros
+type Error[T, Y] = object
+  case isErr: bool
+  of true:
+    errVal: T
+  of false:
+    val: Y
+
+type UnhandledError = object of CatchableError
+    
+proc isSuccess[T, Y](err: Error[T, Y]): bool = not err.isErr    
+
+macro ownedByProc(sym: typed): untyped =
+  newLit sym.owner.kind == nnkSym and sym.owner.symKind == nskProc
+
+template error[T, Y](result: var Error[T, Y], err: T) =
+  result = Error[T, Y](isErr: true, errVal: err)
+  proc dummy = discard
+  when ownedByProc(dummy):
+    return
+  
+
+template success[T, Y](result: var Error[T, Y], goodVal: Y) =
+  result = Error[T, Y](isErr: false, val: goodVal)
+  proc dummy = discard
+  when ownedByProc(dummy):
+    return
+
+import std/random
+proc doThing(): Error[string, int] =
+  let val = rand(100)
+  if val > 50:
+    result.error "Got random chance: " & $val
+    echo "Not Printed"
+  else:
+    result.success val
+    echo "Not Printed"
+
+randomize()    
+for x in 0..10:
+  let a = doThing()
+  if a.isSuccess:
+    echo "Got a val: ", $a.val
+  else:
+    echo a.errVal
+```
