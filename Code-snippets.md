@@ -550,3 +550,33 @@ for x in 0..10:
   else:
     echo a.errVal
 ```
+
+# Get a proc symbol easier
+
+```nim
+import std/[macros, genasts]
+
+macro procSym(call: typed): untyped = call[0]
+
+macro procOf*(theProcCall: untyped): untyped =
+  result = newCall(theProcCall[0])
+  for x in theProcCall[1..^1]:
+    if x.kind == nnkVarTy:
+      let name = genSym(nskVar, "argument")
+      result.add:
+        genast(typ = x[^1]):
+          (
+            var argument = default(typ)
+            typ
+          )
+    else:
+      result.add newCall("default", x)
+  result = newCall(bindSym"procSym", result)
+      
+
+      
+import std/strutils
+
+var myProc = procOf contains(string, string) 
+assert myProc("a", "a")
+```
