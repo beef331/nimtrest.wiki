@@ -314,6 +314,29 @@ proc get[n: static int; T](sequence: NSeq[n, T], indices: array[n, int]): auto =
 @[@[@[10]]].get([1, 1, 1])
 ```
 
+```nim
+proc rootType[T: not seq](_: typedesc[T]): T = discard
+
+proc rootType[T](_: typedesc[seq[T]]): auto =
+  rootType T
+    
+
+proc flatten[T, Y](s: seq[T], result: var seq[Y]) =
+  when T is Y:
+    result.add s
+  else:
+    for val in s:
+      flatten(val, result)
+
+proc flatten[T](s: seq[T]): auto =
+  result = newSeq[typeof rootType(seq[T])]()
+  flatten(s, result)
+  
+
+var a = @[@[@[10, 20, 30], @[4, 5], @[300, 40, 50]], @[@[3, 9, 12, 300]]]
+echo a.flatten()
+```
+
 
 # Get proc name
 ```nim
