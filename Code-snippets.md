@@ -603,3 +603,26 @@ import std/strutils
 var myProc = procOf contains(string, string) 
 assert myProc("a", "a")
 ```
+
+# Convert Tuple to or'd typeclass
+```nim
+import std/[macros, genasts]
+
+macro anyOf(t: typedesc[tuple]): untyped =
+  let impl =
+    if t.kind == nnkSym:
+      t.getImpl
+    else:
+      t
+  result = impl[0]
+  for x in impl[1..^1]:
+    result = infix(newCall("typeof", result), "or",  newCall("typeof", x))
+  result = newCall("typeof", result)  
+  
+proc doThing(a: anyOf (int, float, string, bool)) = echo a
+
+doThing(100)
+doThing(100d)
+doThing("hello")
+doThing(false)
+```
