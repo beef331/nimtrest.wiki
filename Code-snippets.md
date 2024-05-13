@@ -361,6 +361,23 @@ doThing()
 echo moduleProcName
 ```
 
+# Check if top level
+
+```nim
+import std/macros
+
+macro isTopLevelImpl(o: typed): untyped =
+  newLit o.owner.symKind == nskModule
+
+template isTopLevel(): bool =
+  type A = distinct void
+  isTopLevelImpl(A)
+
+type MyType = object
+when isTopLevel():
+  export MyType
+```
+
 # Iterate a group of iterables together
 
 ```nim
