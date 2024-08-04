@@ -643,3 +643,31 @@ doThing(100d)
 doThing("hello")
 doThing(false)
 ```
+
+# Basic spread operator
+```nim
+import std/macros
+
+proc `><`[T](val: T): T = T val
+macro spread(prc: proc, args: varargs[typed]) =
+  result = newCall(prc)
+  var foundSpreaded = false
+  let paramCount =  prc.getTypeInst[0].len - 1 # return is a parameter
+  for arg in args:
+    if arg.kind == nnkPrefix and arg[0].eqIdent "><":
+      if foundSpreaded:
+        error("Cannot spread twice presently", arg)
+      foundSpreaded = true
+      for i in 0..(paramCount - result.len):
+        result.add newCall("[]", arg[1], newLit(i))
+
+    else:
+      result.add arg
+     
+proc doThing(a: string, b: float, c, d, e: int) = 
+  echo locals()
+
+var a = @[10, 20, 30, 40, 50]
+
+doThing.spread("hello", 35f, ><a)
+```
