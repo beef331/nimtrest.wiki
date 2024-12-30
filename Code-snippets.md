@@ -671,3 +671,64 @@ var a = @[10, 20, 30, 40, 50]
 
 doThing.spread("hello", 35f, ><a)
 ```
+
+# More intuitive variant dispatching
+```nim
+import std/[macros, genasts]
+
+type Dispatch[T: static[enum]] = distinct T.typeof
+
+
+proc findDelim(obj: NimNode): (NimNode, NimNode) =
+  for x in obj:
+    if x.kind == nnkRecCase:
+      return (x[0][0], x[0][1])
+    else:
+      result = findDelim(x)
+      if result[0].kind != nnkNilLit:
+        return
+
+macro variantDispatch(obj: object, call: untyped): untyped =
+  let (delimName, delimKind) = obj.getTypeImpl.findDelim()
+  result = newStmtList()
+  let obj =
+    if obj.kind != nnkSym:
+      let name = genSym(nskLet)
+      result.add newLetStmt(name, obj)
+      name
+    else:
+      obj
+
+  let caseStmt = nnkCaseStmt.newTree(nnkDotExpr.newTree(obj, delimName))
+  for x in delimKind.getTypeImpl[1..^1]:
+    let call = call.copyNimTree()
+    call.insert(1, obj)
+    call.add:
+      genast(x, disp = bindSym"Dispatch", enm = delimKind):
+        Dispatch[x](x)
+    caseStmt.add nnkOfBranch.newTree(x, call)
+
+  result.add caseStmt
+
+  echo result.repr
+
+type
+  Color = enum Red, Green, Blue
+  MyType = object
+    case kind: Color
+    of Red:
+      discard
+    else:
+      discard
+  
+
+proc doThing(typ: MyType, _: Dispatch[Red]) = echo "Red"
+proc doThing(typ: MyType, _: Dispatch[Green]) = echo "Green"
+proc doThing(typ: MyType, _: Dispatch[Blue]) = echo "Blue"
+
+
+
+variantDispatch(MyType(kind: Red), doThing())
+variantDispatch(MyType(kind: Green), doThing())
+variantDispatch(MyType(kind: Blue), doThing())
+```
